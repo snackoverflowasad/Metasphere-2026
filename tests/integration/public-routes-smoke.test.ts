@@ -11,7 +11,7 @@ describe("SEO sitemap, robots.txt & public edition snapshot routes", () => {
     delete process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
   });
 
-  it("sitemap() includes all 13 active public routes and the /2026 archive routes", async () => {
+  it("sitemap() includes the active gallery route and its archived edition route", async () => {
     const entries = await sitemap();
     const urls = entries.map((e) => e.url);
 
@@ -27,8 +27,10 @@ describe("SEO sitemap, robots.txt & public edition snapshot routes", () => {
       "/committees/aaia",
       "/technical-programs",
       "/sponsors",
+      "/gallery",
       "/contact",
       "/2026",
+      "/2026/gallery",
     ];
 
     for (const expectedPath of expectedPaths) {

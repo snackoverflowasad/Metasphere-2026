@@ -54,6 +54,11 @@ const nextConfig: NextConfig = {
       },
     ],
   },
+  experimental: {
+    serverActions: {
+      bodySizeLimit: "11mb",
+    },
+  },
   async redirects() {
     return legacyHtmlRedirects();
   },

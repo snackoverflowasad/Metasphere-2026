@@ -1,5 +1,5 @@
 import "server-only";
-import { createClient } from "@supabase/supabase-js";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { unstable_cache } from "next/cache";
 import { draftMode } from "next/headers";
 import type {
@@ -22,19 +22,9 @@ import type {
 import { getAdminContext } from "@/lib/auth/session";
 import { editionCacheTag } from "@/lib/cache/tags";
 import { getFallbackEditionSnapshot } from "@/lib/fallback/seed-snapshot";
-import { getSupabasePublicEnv, isSupabaseConfigured } from "@/lib/supabase/config";
+import { isSupabaseConfigured } from "@/lib/supabase/config";
+import { createPublicSupabaseClient } from "@/lib/supabase/public";
 import { createServerSupabase } from "@/lib/supabase/server";
-
-function createAnonSupabaseClient() {
-  const { url, publishableKey } = getSupabasePublicEnv();
-  return createClient<Database>(url, publishableKey, {
-    auth: {
-      persistSession: false,
-      autoRefreshToken: false,
-      detectSessionInUrl: false,
-    },
-  });
-}
 
 function asStringArray(value: unknown, fallback: string[]): string[] {
   if (!Array.isArray(value)) return fallback;
@@ -103,7 +93,7 @@ function parsePaymentInstructions(
 }
 
 async function fetchEditionFromClient(
-  supabase: ReturnType<typeof createAnonSupabaseClient>,
+  supabase: SupabaseClient<Database>,
   year: number,
   includeDrafts: boolean
 ): Promise<EditionSnapshot | null> {
@@ -460,7 +450,7 @@ export async function getActiveEditionYear(): Promise<number> {
   }
 
   try {
-    const supabase = createAnonSupabaseClient();
+    const supabase = createPublicSupabaseClient();
     const { data } = await supabase
       .from("conference_editions")
       .select("year")
@@ -523,7 +513,7 @@ export async function getEditionSnapshot(
       return fallback;
     }
     try {
-      const anonClient = createAnonSupabaseClient();
+      const anonClient = createPublicSupabaseClient();
       const snapshot = await fetchEditionFromClient(anonClient, year, false);
       return snapshot ?? fallback;
     } catch {

@@ -5,6 +5,7 @@ import type {
   CommitteeMemberSnapshot,
   CommitteeSnapshot,
   Database,
+  GalleryPhotoSnapshot,
   PaymentInstructions,
   ProgramSessionSnapshot,
   PublicationStatus,
@@ -365,6 +366,43 @@ export async function loadAdminSponsorsData(requestedYear?: number): Promise<{
   }));
 
   return { context, sponsors };
+}
+
+export async function loadAdminGalleryData(requestedYear?: number): Promise<{
+  context: AdminModuleContext;
+  galleryPhotos: GalleryPhotoSnapshot[];
+}> {
+  const { context, supabase } = await resolveEditionHeader(requestedYear);
+
+  if (!supabase || context.source === "fallback") {
+    return { context, galleryPhotos: [] };
+  }
+
+  const { data: rows, error } = await supabase
+    .from("gallery_photos")
+    .select("*")
+    .eq("edition_id", context.editionId)
+    .order("sort_order", { ascending: true })
+    .order("created_at", { ascending: true });
+
+  if (error) {
+    throw new Error(`Failed to load gallery photos: ${error.message}`);
+  }
+
+  const galleryPhotos: GalleryPhotoSnapshot[] = (rows ?? []).map((photo) => ({
+    id: photo.id,
+    storagePath: photo.storage_path,
+    imageUrl: supabase.storage
+      .from("conference-public")
+      .getPublicUrl(photo.storage_path).data.publicUrl,
+    caption: photo.caption,
+    altText: photo.alt_text,
+    photoDate: photo.photo_date,
+    sortOrder: photo.sort_order,
+    status: photo.status,
+  }));
+
+  return { context, galleryPhotos };
 }
 
 export async function loadAdminRegistrationData(requestedYear?: number): Promise<{

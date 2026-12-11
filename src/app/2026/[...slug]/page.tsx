@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getEditionSnapshot } from "@/features/conference/queries";
+import { getGalleryYearGroups } from "@/features/gallery/queries";
 import { buildPublicPageMetadata } from "@/lib/seo/metadata";
 import { CallForPapersView } from "@/components/pages/CallForPapersView";
 import { CommitteeView } from "@/components/pages/CommitteeView";
 import { ContactView } from "@/components/pages/ContactView";
+import { GalleryArchiveView } from "@/components/gallery/GalleryArchiveView";
 import { PaperSubmissionView } from "@/components/pages/PaperSubmissionView";
 import { ProgrammeView } from "@/components/pages/ProgrammeView";
 import { RegistrationView } from "@/components/pages/RegistrationView";
@@ -22,6 +24,7 @@ const ARCHIVE_SLUGS: string[][] = [
   ["committees", "aaia"],
   ["technical-programs"],
   ["sponsors"],
+  ["gallery"],
   ["contact"],
 ];
 
@@ -36,6 +39,7 @@ const TITLES: Record<string, string> = {
   "committees/aaia": "AAIA Committee",
   "technical-programs": "Technical Programs",
   sponsors: "Technical Sponsors",
+  gallery: "Photo Gallery",
   contact: "Contact Us",
 };
 
@@ -73,6 +77,11 @@ export default async function Archive2026SubPage({
 }: Archive2026SubPageProps) {
   const { slug } = await params;
   const path = slug.join("/");
+  if (path === "gallery") {
+    const editions = await getGalleryYearGroups({ year: 2026 });
+    return <GalleryArchiveView editions={editions} />;
+  }
+
   const edition = await getEditionSnapshot(2026);
 
   switch (path) {

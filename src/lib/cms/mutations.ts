@@ -19,6 +19,7 @@ export type PublishableTable =
   | "sponsors"
   | "program_sessions"
   | "resources"
+  | "gallery_photos"
   | "conference_links"
   | "registration_fees";
 

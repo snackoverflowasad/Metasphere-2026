@@ -487,6 +487,42 @@ export interface Database {
           },
         ];
       };
+      gallery_photos: {
+        Row: {
+          id: string;
+          edition_id: string;
+          storage_path: string;
+          caption: string | null;
+          alt_text: string;
+          photo_date: string | null;
+          sort_order: number;
+          status: PublicationStatus;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          edition_id: string;
+          storage_path: string;
+          caption?: string | null;
+          alt_text: string;
+          photo_date?: string | null;
+          sort_order?: number;
+          status?: PublicationStatus;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: Partial<Database["public"]["Tables"]["gallery_photos"]["Insert"]>;
+        Relationships: [
+          {
+            foreignKeyName: "gallery_photos_edition_id_fkey";
+            columns: ["edition_id"];
+            isOneToOne: false;
+            referencedRelation: "conference_editions";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       conference_links: {
         Row: {
           id: string;
@@ -807,6 +843,23 @@ export interface ResourceSnapshot {
   storagePath: string | null;
   sortOrder: number;
   status: PublicationStatus;
+}
+
+export interface GalleryPhotoSnapshot {
+  id: string;
+  storagePath: string;
+  imageUrl: string;
+  caption: string | null;
+  altText: string;
+  photoDate: string | null;
+  sortOrder: number;
+  status: PublicationStatus;
+}
+
+export interface GalleryYearSnapshot {
+  editionId: string;
+  year: number;
+  photos: GalleryPhotoSnapshot[];
 }
 
 export interface ConferenceLinkSnapshot {

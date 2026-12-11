@@ -2,7 +2,10 @@
 
 import type { Json, PublicationStatus } from "@/types/database";
 import { requireAdminSession } from "@/lib/auth/session";
-import { revalidateEdition } from "@/lib/cache/tags";
+import {
+  revalidateEdition,
+  revalidateGalleryArchive,
+} from "@/lib/cache/tags";
 import {
   type ActionResult,
   type PublishableTable,
@@ -262,7 +265,7 @@ export async function publishContentAction(
     }
 
     const supabase = await createServerSupabase();
-    // All 12 PublishableTable entries share `id` and `status` columns.
+    // All 13 PublishableTable entries share `id` and `status` columns.
     const typedTable = validTable as "deadlines";
 
     const { data: beforeRow, error: lookupError } = await supabase
@@ -321,6 +324,9 @@ export async function publishContentAction(
     });
 
     revalidateEdition(year);
+    if (validTable === "gallery_photos") {
+      revalidateGalleryArchive();
+    }
     return { ok: true, id: recordId };
   } catch (error) {
     return mapActionError(error);

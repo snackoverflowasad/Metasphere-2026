@@ -13,6 +13,7 @@ const PUBLIC_PATHS = [
   "/committees/aaia",
   "/technical-programs",
   "/sponsors",
+  "/gallery",
   "/contact",
 ];
 

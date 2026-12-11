@@ -11,6 +11,7 @@ import {
   ExternalLink,
   Eye,
   History,
+  Images,
   Layers,
   LayoutDashboard,
   Link2,
@@ -81,6 +82,11 @@ const NAV_ITEMS: ReadonlyArray<{
     href: "/admin/sponsors",
     label: "Sponsors & Partners",
     icon: Award,
+  },
+  {
+    href: "/admin/gallery",
+    label: "Photo Gallery",
+    icon: Images,
   },
   {
     href: "/admin/registration",

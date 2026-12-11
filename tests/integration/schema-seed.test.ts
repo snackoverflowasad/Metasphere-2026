@@ -41,6 +41,7 @@ const REQUIRED_TABLES = [
   "admin_roles",
   "audit_logs",
   "content_versions",
+  "gallery_photos",
 ] as const;
 
 describe("PostgreSQL multi-edition schema, seed & fallback snapshot", () => {
@@ -64,13 +65,19 @@ describe("PostgreSQL multi-edition schema, seed & fallback snapshot", () => {
       ROOT_DIR,
       "supabase/migrations/0002_admin_rbac_and_audit.sql"
     );
+    const galleryMigrationPath = path.join(
+      ROOT_DIR,
+      "supabase/migrations/20261211123257_add_gallery_photos.sql"
+    );
 
     expect(fs.existsSync(migration0001Path)).toBe(true);
     expect(fs.existsSync(migration0002Path)).toBe(true);
+    expect(fs.existsSync(galleryMigrationPath)).toBe(true);
 
     const sql0001 = fs.readFileSync(migration0001Path, "utf8");
     const sql0002 = fs.readFileSync(migration0002Path, "utf8");
-    const combinedSql = `${sql0001}\n${sql0002}`;
+    const gallerySql = fs.readFileSync(galleryMigrationPath, "utf8");
+    const combinedSql = `${sql0001}\n${sql0002}\n${gallerySql}`;
 
     for (const table of REQUIRED_TABLES) {
       expect(combinedSql).toMatch(
@@ -95,6 +102,24 @@ describe("PostgreSQL multi-edition schema, seed & fallback snapshot", () => {
       /CREATE TYPE\s+public\.admin_role\s+AS\s+ENUM\s*\(\s*'super_admin'\s*,\s*'content_admin'\s*,\s*'editor'\s*\)/i
     );
     expect(sql0002).toMatch(/can_approve_financial\s+boolean\s+NOT\s+NULL\s+DEFAULT\s+false/i);
+  });
+
+  it("defines edition-scoped gallery photos with storage paths and accessible alt text", () => {
+    const galleryMigrationPath = path.join(
+      ROOT_DIR,
+      "supabase/migrations/20261211123257_add_gallery_photos.sql"
+    );
+    expect(fs.existsSync(galleryMigrationPath)).toBe(true);
+
+    const sql = fs.readFileSync(galleryMigrationPath, "utf8");
+    expect(sql).toMatch(/CREATE TABLE(?: IF NOT EXISTS)?\s+public\.gallery_photos\b/i);
+    expect(sql).toMatch(/edition_id\s+uuid\s+NOT NULL\s+REFERENCES\s+public\.conference_editions/i);
+    expect(sql).toMatch(/storage_path\s+text\s+NOT NULL/i);
+    expect(sql).toMatch(/alt_text\s+text\s+NOT NULL/i);
+    expect(sql).toMatch(/photo_date\s+date/i);
+    expect(sql).toMatch(/sort_order\s+integer\s+NOT NULL/i);
+    expect(sql).toMatch(/status\s+public\.publication_status\s+NOT NULL/i);
+    expect(sql).toMatch(/gallery_photos_edition_status_sort_idx/i);
   });
 
   it("seeds both 2026 archived and 2027 active editions and preserves all 36 Cloudinary URLs and 22 local Assets verbatim", () => {
