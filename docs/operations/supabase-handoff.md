@@ -2,7 +2,7 @@
 
 This guide explains how to connect the MetaSphere Conference Platform (`2026` archived + `2027` active editions) to your institutional or collaborator Supabase project when you are ready to provision the live database.
 
-> **Important:** All schema migrations (`0001`–`0004`) and seed data (`supabase/seed.sql`) are already prepared in this repository. Follow the steps below in order to wire up a fresh Supabase project cleanly.
+> **Important:** All seven schema migrations and seed data (`supabase/seed.sql`) are prepared in this repository. Follow the steps below in order to wire up a fresh Supabase project cleanly.
 
 ---
 
@@ -60,7 +60,7 @@ Mirror the local `supabase/config.toml` security posture in the hosted Supabase 
 
 ---
 
-## 5. Link Project & Push Migrations (`0001`–`0004`)
+## 5. Link Project & Push Migrations
 
 From the repository root:
 
@@ -70,11 +70,18 @@ npx supabase link --project-ref <your-project-ref>
 npx supabase db push
 ```
 
-`npx supabase db push` applies all four migrations in order:
+`npx supabase db push` applies all seven migrations in order:
 1. `0001_core_editions_and_cms.sql` — 13 conference/CMS tables (`conference_editions`, `site_settings`, `deadlines`, `tracks`, `people`, `speakers`, `committees`, `committee_members`, `sponsors`, `program_sessions`, `resources`, `conference_links`, `registration_fees`) with `Asia/Kolkata` defaults and `INR`/`USD` fee columns.
 2. `0002_admin_rbac_and_audit.sql` — `admin_roles`, immutable `audit_logs`, and `content_versions`.
-3. `0003_rls_policies_and_aal2.sql` — enables RLS on all 16 tables, creates `public.current_admin_role()` and `public.can_approve_financial()`, enforces `aal2` MFA via `AS RESTRICTIVE` policies, and enforces the `editor` / `content_admin` / `super_admin` RBAC matrix.
+3. `0003_rls_policies_and_aal2.sql` — enables RLS on the original 16 tables, creates `public.current_admin_role()` and `public.can_approve_financial()`, enforces `aal2` MFA via `AS RESTRICTIVE` policies, and enforces the `editor` / `content_admin` / `super_admin` RBAC matrix.
 4. `0004_storage_buckets_and_policies.sql` — creates `conference-public` (public read) and `conference-private` (private `aal2` admin read) with a 10 MB limit and MIME allowlist (`image/png`, `image/jpeg`, `image/webp`, `application/pdf`; blocking `image/svg+xml` and `text/html`).
+5. `20261211123257_add_gallery_photos.sql` — adds the edition-scoped `gallery_photos` table with RLS, `aal2`-protected admin writes, accessible alt text, and references to images stored in `conference-public`.
+6. `20261211132821_grant_admin_roles_select.sql` — grants authenticated sessions table-level `SELECT` on `admin_roles`; the existing RLS policies continue to restrict visible rows to authorized admins.
+7. `20261211134815_grant_cms_table_api_access.sql` — grants the CMS tables the minimum Data API privileges required by public reads and authenticated admin mutations; existing RLS policies continue to restrict row access. It also grants the server-only `service_role` the privileges needed to provision admin roles and append audit entries.
+
+The public gallery archive groups photos using `gallery_photos.edition_id` and the related `conference_editions.year`. No duplicate year column is needed; upload and edit actions verify that the selected edition matches the submitted year.
+
+> **Hosted project warning:** this project's remote migration history includes timestamped entries applied through MCP that do not align with this repository's migration filenames. Do not run `supabase db push` against the hosted project until its migration history has been reconciled.
 
 ---
 
@@ -136,7 +143,7 @@ SET
 
 ## 8. Post-Connection Verification Checklist
 
-- [ ] **Table RLS check:** In **Database → Tables**, confirm all 16 `public` tables show **RLS enabled**.
+- [ ] **Table RLS check:** In **Database → Tables**, confirm all 17 `public` tables show **RLS enabled**.
 - [ ] **Storage check:** In **Storage → Buckets**, confirm `conference-public` (public) and `conference-private` (private) exist with `10 MB` limit and `image/png, image/jpeg, image/webp, application/pdf` allowed MIME types.
 - [ ] **Seed check:** Confirm `conference_editions` has both `2026` (`archived`, `is_active = false`) and `2027` (`published`, `is_active = true`).
 - [ ] **Auth & MFA check:** Confirm logging in without TOTP verification (`aal1`) cannot read `draft` rows or write to CMS tables, and completing TOTP verification (`aal2`) unlocks `/admin`.

@@ -11,12 +11,24 @@ const MIGRATION_0004_PATH = path.join(
   ROOT_DIR,
   "supabase/migrations/0004_storage_buckets_and_policies.sql"
 );
+const GALLERY_MIGRATION_PATH = path.join(
+  ROOT_DIR,
+  "supabase/migrations/20261211123257_add_gallery_photos.sql"
+);
+const ADMIN_ROLE_GRANT_MIGRATION_PATH = path.join(
+  ROOT_DIR,
+  "supabase/migrations/20261211132821_grant_admin_roles_select.sql"
+);
+const CMS_TABLE_ACCESS_MIGRATION_PATH = path.join(
+  ROOT_DIR,
+  "supabase/migrations/20261211134815_grant_cms_table_api_access.sql"
+);
 const HANDOFF_DOC_PATH = path.join(
   ROOT_DIR,
   "docs/operations/supabase-handoff.md"
 );
 
-const ALL_16_TABLES = [
+const ALL_17_TABLES = [
   "conference_editions",
   "site_settings",
   "deadlines",
@@ -33,6 +45,7 @@ const ALL_16_TABLES = [
   "admin_roles",
   "audit_logs",
   "content_versions",
+  "gallery_photos",
 ] as const;
 
 const PUBLIC_STATUS_TABLES = [
@@ -48,6 +61,7 @@ const PUBLIC_STATUS_TABLES = [
   "resources",
   "conference_links",
   "registration_fees",
+  "gallery_photos",
 ] as const;
 
 const ADMIN_ONLY_TABLES = [
@@ -66,6 +80,15 @@ function readSql0004(): string {
   return fs.readFileSync(MIGRATION_0004_PATH, "utf8");
 }
 
+function readSqlGallery(): string {
+  expect(fs.existsSync(GALLERY_MIGRATION_PATH)).toBe(true);
+  return fs.readFileSync(GALLERY_MIGRATION_PATH, "utf8");
+}
+
+function readRlsSql(): string {
+  return `${readSql0003()}\n${readSqlGallery()}`;
+}
+
 function extractPolicyStatements(sql: string, tableName: string): string[] {
   const regex = new RegExp(
     `CREATE\\s+POLICY\\s+"[^"]+"\\s+ON\\s+public\\.${tableName}\\b[\\s\\S]*?;`,
@@ -78,9 +101,9 @@ function extractTablePolicies(sql: string, tableName: string): string {
   return extractPolicyStatements(sql, tableName).join("\n");
 }
 
-describe("0003 RLS policies & mandatory AAL2 MFA enforcement", () => {
+describe("RLS policies & mandatory AAL2 MFA enforcement", () => {
   it("defines SECURITY DEFINER helper functions current_admin_role() and can_approve_financial()", () => {
-    const sql = readSql0003();
+    const sql = readRlsSql();
 
     expect(sql).toMatch(
       /CREATE\s+OR\s+REPLACE\s+FUNCTION\s+public\.current_admin_role\s*\(\s*\)\s+RETURNS\s+text[\s\S]*?SECURITY\s+DEFINER[\s\S]*?SET\s+search_path\s*=\s*public/i
@@ -93,10 +116,10 @@ describe("0003 RLS policies & mandatory AAL2 MFA enforcement", () => {
     expect(sql).toMatch(/can_approve_financial\s*=\s*true/i);
   });
 
-  it("enables ROW LEVEL SECURITY on all 16 tables from 0001 and 0002", () => {
-    const sql = readSql0003();
+  it("enables ROW LEVEL SECURITY on all 17 tables", () => {
+    const sql = readRlsSql();
 
-    for (const table of ALL_16_TABLES) {
+    for (const table of ALL_17_TABLES) {
       expect(sql).toMatch(
         new RegExp(
           `ALTER\\s+TABLE\\s+public\\.${table}\\s+ENABLE\\s+ROW\\s+LEVEL\\s+SECURITY\\s*;`,
@@ -106,10 +129,10 @@ describe("0003 RLS policies & mandatory AAL2 MFA enforcement", () => {
     }
   });
 
-  it("enforces AS RESTRICTIVE aal2 MFA check on all 16 tables", () => {
-    const sql = readSql0003();
+  it("enforces AS RESTRICTIVE aal2 MFA check on all 17 tables", () => {
+    const sql = readRlsSql();
 
-    for (const table of ALL_16_TABLES) {
+    for (const table of ALL_17_TABLES) {
       const policies = extractTablePolicies(sql, table);
       expect(policies.length).toBeGreaterThan(0);
       expect(policies).toMatch(/AS\s+RESTRICTIVE/i);
@@ -120,7 +143,7 @@ describe("0003 RLS policies & mandatory AAL2 MFA enforcement", () => {
   });
 
   it("allows anon/public SELECT only for published/archived rows on public status tables and hides drafts", () => {
-    const sql = readSql0003();
+    const sql = readRlsSql();
 
     for (const table of PUBLIC_STATUS_TABLES) {
       const statements = extractPolicyStatements(sql, table);
@@ -143,7 +166,7 @@ describe("0003 RLS policies & mandatory AAL2 MFA enforcement", () => {
   });
 
   it("keeps admin_roles, audit_logs, and content_versions strictly admin-only with no anon policies", () => {
-    const sql = readSql0003();
+    const sql = readRlsSql();
 
     for (const table of ADMIN_ONLY_TABLES) {
       const policies = extractTablePolicies(sql, table);
@@ -153,8 +176,61 @@ describe("0003 RLS policies & mandatory AAL2 MFA enforcement", () => {
     }
   });
 
+  it("grants authenticated users table-level SELECT on admin_roles while preserving RLS", () => {
+    const sql = fs.readFileSync(ADMIN_ROLE_GRANT_MIGRATION_PATH, "utf8");
+
+    expect(sql).toMatch(
+      /GRANT\s+SELECT\s+ON\s+TABLE\s+public\.admin_roles\s+TO\s+authenticated\s*;/i
+    );
+    expect(sql).not.toMatch(
+      /GRANT\s+SELECT\s+ON\s+TABLE\s+public\.admin_roles\s+TO\s+(?:anon|public)\b/i
+    );
+  });
+
+  it("grants CMS Data API privileges without exposing admin-only tables to anon", () => {
+    const sql = fs.readFileSync(CMS_TABLE_ACCESS_MIGRATION_PATH, "utf8")
+      .replace(/\s+/g, " ")
+      .toLowerCase();
+    const cmsTables = [
+      "conference_editions",
+      "site_settings",
+      "deadlines",
+      "tracks",
+      "people",
+      "speakers",
+      "committees",
+      "committee_members",
+      "sponsors",
+      "program_sessions",
+      "resources",
+      "conference_links",
+      "registration_fees",
+    ]
+      .map((table) => `public.${table}`)
+      .join(", ");
+
+    expect(sql).toContain(
+      `grant select on table ${cmsTables} to anon, authenticated;`
+    );
+    expect(sql).toContain(
+      `grant insert, update, delete on table ${cmsTables} to authenticated;`
+    );
+    expect(sql).toContain(
+      "grant select, insert on table public.audit_logs, public.content_versions to authenticated;"
+    );
+    expect(sql).toContain(
+      "grant select, insert, update on table public.admin_roles to service_role;"
+    );
+    expect(sql).toContain(
+      "grant insert on table public.audit_logs to service_role;"
+    );
+    expect(sql).not.toMatch(
+      /grant\s+[^;]*\b(?:admin_roles|audit_logs|content_versions)\b[^;]*\bto\s+anon\b/i
+    );
+  });
+
   it("restricts editor to draft writes, blocks editor publishing, and gates registration_fees publishing with can_approve_financial()", () => {
-    const sql = readSql0003();
+    const sql = readRlsSql();
 
     for (const table of PUBLIC_STATUS_TABLES) {
       const policies = extractTablePolicies(sql, table);
