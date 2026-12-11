@@ -56,18 +56,18 @@ describe("PostgreSQL multi-edition schema, seed & fallback snapshot", () => {
     expect(config).toMatch(/verify_enabled\s*=\s*true/);
   });
 
-  it("defines all 16 tables, enums, timestamptz, Asia/Kolkata, INR/USD columns, and single-active index in 0001 and 0002", () => {
+  it("defines the core schema, enums, timestamptz, Asia/Kolkata, INR/USD columns, and single-active index", () => {
     const migration0001Path = path.join(
       ROOT_DIR,
-      "supabase/migrations/0001_core_editions_and_cms.sql"
+      "supabase/migrations/20261209085929_core_editions_and_cms.sql"
     );
     const migration0002Path = path.join(
       ROOT_DIR,
-      "supabase/migrations/0002_admin_rbac_and_audit.sql"
+      "supabase/migrations/20261209090019_admin_rbac_and_audit.sql"
     );
     const galleryMigrationPath = path.join(
       ROOT_DIR,
-      "supabase/migrations/20261211123257_add_gallery_photos.sql"
+      "supabase/migrations/20261211133308_add_gallery_photos.sql"
     );
 
     expect(fs.existsSync(migration0001Path)).toBe(true);
@@ -107,7 +107,7 @@ describe("PostgreSQL multi-edition schema, seed & fallback snapshot", () => {
   it("defines edition-scoped gallery photos with storage paths and accessible alt text", () => {
     const galleryMigrationPath = path.join(
       ROOT_DIR,
-      "supabase/migrations/20261211123257_add_gallery_photos.sql"
+      "supabase/migrations/20261211133308_add_gallery_photos.sql"
     );
     expect(fs.existsSync(galleryMigrationPath)).toBe(true);
 

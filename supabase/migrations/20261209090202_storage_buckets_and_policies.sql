@@ -1,4 +1,4 @@
--- 0004_storage_buckets_and_policies.sql
+-- 20261209090202_storage_buckets_and_policies.sql
 -- Storage buckets and safe MIME / AAL2 RLS policies for MetaSphere conference assets
 
 -- Note: storage.objects already has RLS enabled by Supabase Storage by default.

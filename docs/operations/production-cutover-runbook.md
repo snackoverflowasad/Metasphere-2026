@@ -14,10 +14,13 @@ This runbook documents how to connect the Next.js application to a live Supabase
 2. Disable public self-sign-ups in **Authentication -> Sign In / Providers -> Email** (admin accounts are invite-only via `SUPABASE_SECRET_KEY`).
 3. Enable **TOTP Multi-Factor Authentication (MFA)** in **Authentication -> Multi-Factor**.
 4. Apply the SQL migrations in order (`supabase/migrations/`):
-   - `0001_core_editions_and_cms.sql`
-   - `0002_admin_rbac_and_audit.sql`
-   - `0003_rls_policies_and_aal2.sql`
-   - `0004_storage_buckets_and_policies.sql`
+   - `20261209085929_core_editions_and_cms.sql`
+   - `20261209090019_admin_rbac_and_audit.sql`
+   - `20261209090113_rls_policies_and_aal2.sql`
+   - `20261209090202_storage_buckets_and_policies.sql`
+   - `20261211133308_add_gallery_photos.sql`
+   - `20261211133314_grant_admin_roles_select.sql`
+   - `20261211134815_grant_cms_table_api_access.sql`
    Using the Supabase CLI after linking (`npx supabase link --project-ref <project-ref>`):
    ```bash
    npx supabase db push

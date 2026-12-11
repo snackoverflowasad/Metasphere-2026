@@ -1,4 +1,4 @@
--- 0002_admin_rbac_and_audit.sql
+-- 20261209090019_admin_rbac_and_audit.sql
 -- Administrative RBAC roles, immutable audit trail, and CMS content version history
 
 DO $$

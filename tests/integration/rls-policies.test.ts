@@ -5,19 +5,19 @@ import { describe, expect, it } from "vitest";
 const ROOT_DIR = path.resolve(__dirname, "../..");
 const MIGRATION_0003_PATH = path.join(
   ROOT_DIR,
-  "supabase/migrations/0003_rls_policies_and_aal2.sql"
+  "supabase/migrations/20261209090113_rls_policies_and_aal2.sql"
 );
 const MIGRATION_0004_PATH = path.join(
   ROOT_DIR,
-  "supabase/migrations/0004_storage_buckets_and_policies.sql"
+  "supabase/migrations/20261209090202_storage_buckets_and_policies.sql"
 );
 const GALLERY_MIGRATION_PATH = path.join(
   ROOT_DIR,
-  "supabase/migrations/20261211123257_add_gallery_photos.sql"
+  "supabase/migrations/20261211133308_add_gallery_photos.sql"
 );
 const ADMIN_ROLE_GRANT_MIGRATION_PATH = path.join(
   ROOT_DIR,
-  "supabase/migrations/20261211132821_grant_admin_roles_select.sql"
+  "supabase/migrations/20261211133314_grant_admin_roles_select.sql"
 );
 const CMS_TABLE_ACCESS_MIGRATION_PATH = path.join(
   ROOT_DIR,

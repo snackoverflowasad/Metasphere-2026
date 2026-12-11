@@ -1,4 +1,4 @@
--- 0003_rls_policies_and_aal2.sql
+-- 20261209090113_rls_policies_and_aal2.sql
 -- Row Level Security (RLS), mandatory TOTP MFA (aal2), and 3-tier RBAC across all 16 tables
 
 -- ============================================================================

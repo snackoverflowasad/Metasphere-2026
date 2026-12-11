@@ -53,7 +53,7 @@ Mirror the local `supabase/config.toml` security posture in the hosted Supabase 
    - Keep **Anonymous sign-ins** disabled.
 2. Go to **Authentication → Multi-Factor Authentication (MFA)**:
    - Enable **TOTP (App Authenticator)** for both **enrollment** and **verification**.
-   - PostgreSQL RLS policies in `0003_rls_policies_and_aal2.sql` enforce `(select auth.jwt()->>'aal') = 'aal2'` on all draft reads and all writes. Without TOTP MFA, an authenticated user stays at `aal1` and cannot read drafts or modify CMS data.
+   - PostgreSQL RLS policies in `20261209090113_rls_policies_and_aal2.sql` enforce `(select auth.jwt()->>'aal') = 'aal2'` on all draft reads and all writes. Without TOTP MFA, an authenticated user stays at `aal1` and cannot read drafts or modify CMS data.
 3. Go to **Authentication → URL Configuration**:
    - Set **Site URL** to your production domain (or `http://localhost:3000` during local testing).
    - Add redirect URLs for local dev and preview deployments (e.g. `http://localhost:3000/**`, `https://<your-domain>/**`).
@@ -71,17 +71,17 @@ npx supabase db push
 ```
 
 `npx supabase db push` applies all seven migrations in order:
-1. `0001_core_editions_and_cms.sql` — 13 conference/CMS tables (`conference_editions`, `site_settings`, `deadlines`, `tracks`, `people`, `speakers`, `committees`, `committee_members`, `sponsors`, `program_sessions`, `resources`, `conference_links`, `registration_fees`) with `Asia/Kolkata` defaults and `INR`/`USD` fee columns.
-2. `0002_admin_rbac_and_audit.sql` — `admin_roles`, immutable `audit_logs`, and `content_versions`.
-3. `0003_rls_policies_and_aal2.sql` — enables RLS on the original 16 tables, creates `public.current_admin_role()` and `public.can_approve_financial()`, enforces `aal2` MFA via `AS RESTRICTIVE` policies, and enforces the `editor` / `content_admin` / `super_admin` RBAC matrix.
-4. `0004_storage_buckets_and_policies.sql` — creates `conference-public` (public read) and `conference-private` (private `aal2` admin read) with a 10 MB limit and MIME allowlist (`image/png`, `image/jpeg`, `image/webp`, `application/pdf`; blocking `image/svg+xml` and `text/html`).
-5. `20261211123257_add_gallery_photos.sql` — adds the edition-scoped `gallery_photos` table with RLS, `aal2`-protected admin writes, accessible alt text, and references to images stored in `conference-public`.
-6. `20261211132821_grant_admin_roles_select.sql` — grants authenticated sessions table-level `SELECT` on `admin_roles`; the existing RLS policies continue to restrict visible rows to authorized admins.
+1. `20261209085929_core_editions_and_cms.sql` — 13 conference/CMS tables (`conference_editions`, `site_settings`, `deadlines`, `tracks`, `people`, `speakers`, `committees`, `committee_members`, `sponsors`, `program_sessions`, `resources`, `conference_links`, `registration_fees`) with `Asia/Kolkata` defaults and `INR`/`USD` fee columns.
+2. `20261209090019_admin_rbac_and_audit.sql` — `admin_roles`, immutable `audit_logs`, and `content_versions`.
+3. `20261209090113_rls_policies_and_aal2.sql` — enables RLS on the original 16 tables, creates `public.current_admin_role()` and `public.can_approve_financial()`, enforces `aal2` MFA via `AS RESTRICTIVE` policies, and enforces the `editor` / `content_admin` / `super_admin` RBAC matrix.
+4. `20261209090202_storage_buckets_and_policies.sql` — creates `conference-public` (public read) and `conference-private` (private `aal2` admin read) with a 10 MB limit and MIME allowlist (`image/png`, `image/jpeg`, `image/webp`, `application/pdf`; blocking `image/svg+xml` and `text/html`).
+5. `20261211133308_add_gallery_photos.sql` — adds the edition-scoped `gallery_photos` table with RLS, `aal2`-protected admin writes, accessible alt text, and references to images stored in `conference-public`.
+6. `20261211133314_grant_admin_roles_select.sql` — grants authenticated sessions table-level `SELECT` on `admin_roles`; the existing RLS policies continue to restrict visible rows to authorized admins.
 7. `20261211134815_grant_cms_table_api_access.sql` — grants the CMS tables the minimum Data API privileges required by public reads and authenticated admin mutations; existing RLS policies continue to restrict row access. It also grants the server-only `service_role` the privileges needed to provision admin roles and append audit entries.
 
 The public gallery archive groups photos using `gallery_photos.edition_id` and the related `conference_editions.year`. No duplicate year column is needed; upload and edit actions verify that the selected edition matches the submitted year.
 
-> **Hosted project warning:** this project's remote migration history includes timestamped entries applied through MCP that do not align with this repository's migration filenames. Do not run `supabase db push` against the hosted project until its migration history has been reconciled.
+> **Migration history:** the migration filenames in this repository now match the versions recorded in the existing hosted project. Before pushing to a different project, inspect its migration history first; migration version IDs must match the files available locally.
 
 ---
 

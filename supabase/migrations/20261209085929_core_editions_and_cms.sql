@@ -1,4 +1,4 @@
--- 0001_core_editions_and_cms.sql
+-- 20261209085929_core_editions_and_cms.sql
 -- Multi-edition conference schema for MetaSphere (2026 archive, 2027 active, and future editions)
 
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
