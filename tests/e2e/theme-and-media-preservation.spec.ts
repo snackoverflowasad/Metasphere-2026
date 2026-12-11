@@ -2,11 +2,43 @@ import { expect, test } from "@playwright/test";
 import inventory from "../../docs/migration/legacy-inventory.json";
 
 test.describe("Theme, Media & Multi-Edition Preservation", () => {
+  test("fits the full navigation on desktop and switches to a usable menu on smaller screens", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/");
+
+    await expect(
+      page.getByRole("navigation", { name: "Primary navigation" })
+    ).toBeVisible();
+    const menuToggle = page.getByRole("button", {
+      name: "Toggle navigation menu",
+    });
+    await expect(menuToggle).toBeHidden();
+
+    await page.setViewportSize({ width: 1024, height: 768 });
+    await expect(menuToggle).toBeVisible();
+    await menuToggle.click();
+    await expect(menuToggle).toHaveAttribute("aria-expanded", "true");
+    const mobileNavigation = page.getByRole("navigation", {
+      name: "Mobile navigation",
+    });
+    await expect(mobileNavigation).toBeVisible();
+    await expect(
+      mobileNavigation.getByRole("link", { name: "Gallery" })
+    ).toHaveAttribute("href", "/gallery");
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(menuToggle).toBeVisible();
+    await expect(mobileNavigation).toBeVisible();
+  });
+
   test("preserves exact #fffbf5 background, #f97316 primary CTA, banner SVG, Cloudinary media, and Track Modal", async ({
     page,
   }) => {
     test.setTimeout(60_000);
     await page.goto("/");
+    await expect(page.locator("#event-gallery")).toHaveCount(0);
 
     // Computed colors match MetaSphere 2026 exact palette
     const colors = await page.evaluate(() => {
@@ -48,6 +80,20 @@ test.describe("Theme, Media & Multi-Edition Preservation", () => {
     await expect(modal).toContainText("Cloud Computing & Virtualization");
     await page.keyboard.press("Escape");
     await expect(modal).toBeHidden();
+
+    const galleryLink = page.getByRole("link", {
+      name: "Gallery",
+      exact: true,
+    });
+    await expect(galleryLink).toHaveAttribute("href", "/gallery");
+    await galleryLink.click();
+    await expect(page).toHaveURL(/\/gallery$/);
+    await expect(
+      page.getByRole("heading", {
+        level: 1,
+        name: /Conference Memories/i,
+      })
+    ).toBeVisible();
   });
 
   test("preserves Keynote Speakers, Technical Sponsors, Registration Fees, and Program QR routes", async ({
