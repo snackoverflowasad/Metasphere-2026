@@ -49,8 +49,10 @@ Convert the 13-page static HTML/CSS/vanilla JS MetaSphere 2026 website into a se
 ## 5. Decided Architecture
 
 - **Public Layer (`(public)` & `/2026`):** Next.js 16 Server Components querying cached published records for the active edition (`2027`) or archived edition (`2026`), preserving exact CSS/Tailwind classes and Cloudinary/local assets.
+- **Responsive Public Navigation:** The shared `PublicHeader` uses a compact, single-line desktop menu at Tailwind's `xl` breakpoint and wider. Below `xl`, it uses a hamburger with a scrollable menu; links are one column on narrow phones and two columns from `sm` up. Escape, outside clicks, and link selection dismiss the menu.
+- **Year-Grouped Gallery:** `/gallery` displays memories by conference year using each photo's existing `edition_id` relationship to `conference_editions.year`; `/2026/gallery` remains the 2026-specific archive. The homepage does not render a gallery section.
 - **Admin Layer (`/admin`):** Invite-only email/password login (`/admin/login`) → mandatory TOTP MFA (`/admin/mfa`, `aal2`) → modular CMS (`/admin/overview`, `event-settings`, `deadlines`, `speakers`, `committees`, `tracks`, `programme`, `sponsors`, `registration`, `resources`, `users`, `activity`) built with React Hook Form, Zod, and shadcn/ui.
-- **Database & RLS:** 16 PostgreSQL tables centered on `conference_editions` (`year`, `status`, `is_active`, `timezone = 'Asia/Kolkata'`). Restrictive RLS enforces `(select auth.jwt()->>'aal') = 'aal2'` on all authenticated writes and draft reads; `registration_fees` publication additionally requires `can_approve_financial` or `super_admin`.
+- **Database & RLS:** 17 PostgreSQL tables centered on `conference_editions` (`year`, `status`, `is_active`, `timezone = 'Asia/Kolkata'`). Restrictive RLS enforces `(select auth.jwt()->>'aal') = 'aal2'` on all authenticated writes and draft reads; `registration_fees` publication additionally requires `can_approve_financial` or `super_admin`.
 
 ## 6. Left to the Builder (Within Constraints)
 
