@@ -32,7 +32,9 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
     if (pathname === "/admin/login") {
       return NextResponse.next({ request });
     }
-    return NextResponse.redirect(new URL("/admin/login", request.url));
+    return NextResponse.redirect(
+      new URL("/admin/login?issue=config", request.url)
+    );
   }
 
   let supabaseResponse = NextResponse.next({ request });
@@ -71,7 +73,7 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
       return supabaseResponse;
     }
     return redirectWithCookies(
-      new URL("/admin/login", request.url),
+      new URL("/admin/login?issue=session", request.url),
       supabaseResponse
     );
   }
@@ -88,7 +90,6 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
 
   if (
     pathname === "/admin" ||
-    pathname === "/admin/login" ||
     pathname === "/admin/mfa"
   ) {
     return redirectWithCookies(

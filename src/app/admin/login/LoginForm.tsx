@@ -18,9 +18,23 @@ type LoginFormValues = z.infer<typeof loginSchema>;
 
 export interface LoginFormProps {
   supabaseConfigured: boolean;
+  loginIssue?: "config" | "session" | "role" | "role-query";
 }
 
-export function LoginForm({ supabaseConfigured }: LoginFormProps) {
+const LOGIN_ISSUE_MESSAGES: Record<
+  NonNullable<LoginFormProps["loginIssue"]>,
+  string
+> = {
+  config: "Supabase is not configured for this app. Check the setup guide.",
+  session:
+    "The server could not read your Supabase session. Verify this app's Supabase URL and publishable key, then sign in again.",
+  role:
+    "Supabase signed you in, but this app could not verify your active admin role. Check the user's admin_roles row and the RBAC migrations in the connected project.",
+  "role-query":
+    "The session is valid, but the server could not read public.admin_roles. Check migrations 0002–0003 and the RLS policies; details should appear in the dev-server terminal.",
+};
+
+export function LoginForm({ supabaseConfigured, loginIssue }: LoginFormProps) {
   const router = useRouter();
   const [authError, setAuthError] = useState<string | null>(null);
 
@@ -126,6 +140,15 @@ export function LoginForm({ supabaseConfigured }: LoginFormProps) {
                 </p>
               </div>
             </div>
+          </div>
+        )}
+
+        {loginIssue && (
+          <div
+            role="alert"
+            className="mb-5 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950"
+          >
+            {LOGIN_ISSUE_MESSAGES[loginIssue]}
           </div>
         )}
 

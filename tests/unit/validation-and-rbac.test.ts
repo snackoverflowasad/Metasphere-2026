@@ -371,6 +371,38 @@ describe("requireAdminSession AAL2 and RBAC enforcement", () => {
       )
     ).rejects.toThrow(/financial/i);
   });
+
+  it("reports admin_roles query failures separately from missing role rows", async () => {
+    const roleLookupError = {
+      code: "42P01",
+      message: "relation public.admin_roles does not exist",
+    };
+    const maybeSingle = vi.fn().mockResolvedValue({
+      data: null,
+      error: roleLookupError,
+    });
+    const eqActive = vi.fn().mockReturnValue({ maybeSingle });
+    const eqUser = vi.fn().mockReturnValue({ eq: eqActive });
+    const select = vi.fn().mockReturnValue({ eq: eqUser });
+    const client = {
+      auth: {
+        getClaims: vi.fn().mockResolvedValue({
+          data: { claims: { sub: "user-1", aal: "aal2" } },
+          error: null,
+        }),
+      },
+      from: vi.fn().mockReturnValue({ select }),
+    };
+    const errorLog = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    await expect(
+      requireAdminSession(undefined, client as never)
+    ).rejects.toMatchObject({ code: "ROLE_LOOKUP_FAILED" });
+    expect(errorLog).toHaveBeenCalledWith("Admin role lookup failed.", {
+      code: roleLookupError.code,
+      message: roleLookupError.message,
+    });
+  });
 });
 
 describe("proxy route guard when Supabase is unconfigured", () => {
@@ -394,7 +426,7 @@ describe("proxy route guard when Supabase is unconfigured", () => {
     );
     expect(overviewRes.status).toBe(307);
     expect(overviewRes.headers.get("location")).toBe(
-      "http://localhost:3000/admin/login"
+      "http://localhost:3000/admin/login?issue=config"
     );
   });
 });
@@ -431,7 +463,7 @@ describe("createAdminSupabase and configured proxy MFA gate", () => {
     );
     expect(unauthRes.status).toBe(307);
     expect(unauthRes.headers.get("location")).toBe(
-      "http://localhost:3000/admin/login"
+      "http://localhost:3000/admin/login?issue=session"
     );
 
     mockGetClaims.mockResolvedValueOnce({
@@ -465,7 +497,7 @@ describe("createAdminSupabase and configured proxy MFA gate", () => {
     expect(aal2Res.status).toBe(200);
   });
 
-  it("proxy forwards refreshed setAll cookies onto redirects and redirects aal2 auth pages to /admin/overview", async () => {
+  it("proxy forwards refreshed setAll cookies, redirects aal2 dashboard pages, and leaves login reachable", async () => {
     mockGetClaims.mockImplementationOnce(async () => {
       capturedSetAll?.([
         {
@@ -491,7 +523,7 @@ describe("createAdminSupabase and configured proxy MFA gate", () => {
       "rotated-jwt"
     );
 
-    for (const path of ["/admin", "/admin/login", "/admin/mfa"]) {
+    for (const path of ["/admin", "/admin/mfa"]) {
       mockGetClaims.mockResolvedValueOnce({
         data: { claims: { sub: "user-1", aal: "aal2" } },
         error: null,
@@ -502,6 +534,15 @@ describe("createAdminSupabase and configured proxy MFA gate", () => {
         "http://localhost:3000/admin/overview"
       );
     }
+
+    mockGetClaims.mockResolvedValueOnce({
+      data: { claims: { sub: "user-1", aal: "aal2" } },
+      error: null,
+    });
+    const loginRes = await proxy(
+      new NextRequest("http://localhost:3000/admin/login")
+    );
+    expect(loginRes.status).toBe(200);
   });
 
   it("proxy falls back cleanly to unauthenticated when getClaims throws, and getAdminContext delegates safely", async () => {
@@ -517,7 +558,7 @@ describe("createAdminSupabase and configured proxy MFA gate", () => {
     );
     expect(overviewRes.status).toBe(307);
     expect(overviewRes.headers.get("location")).toBe(
-      "http://localhost:3000/admin/login"
+      "http://localhost:3000/admin/login?issue=session"
     );
 
     const aal1Client = {

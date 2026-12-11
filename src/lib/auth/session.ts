@@ -9,6 +9,7 @@ export type AdminAuthErrorCode =
   | "NOT_CONFIGURED"
   | "UNAUTHENTICATED"
   | "MFA_REQUIRED"
+  | "ROLE_LOOKUP_FAILED"
   | "FORBIDDEN";
 
 export class AdminAuthError extends Error {
@@ -102,7 +103,18 @@ export async function requireAdminSession(
     .eq("is_active", true)
     .maybeSingle<AdminRoleRow>();
 
-  if (roleError || !roleRow || !roleRow.is_active) {
+  if (roleError) {
+    console.error("Admin role lookup failed.", {
+      code: roleError.code,
+      message: roleError.message,
+    });
+    throw new AdminAuthError(
+      "ROLE_LOOKUP_FAILED",
+      "Unable to verify the administrator role."
+    );
+  }
+
+  if (!roleRow || !roleRow.is_active) {
     throw new AdminAuthError(
       "FORBIDDEN",
       "Active administrator role assignment is required."
@@ -159,7 +171,16 @@ export async function requireAdminPageSession(
       if (error.code === "MFA_REQUIRED") {
         redirect("/admin/mfa");
       }
-      redirect("/admin/login");
+      if (error.code === "FORBIDDEN") {
+        redirect("/admin/login?issue=role");
+      }
+      if (error.code === "ROLE_LOOKUP_FAILED") {
+        redirect("/admin/login?issue=role-query");
+      }
+      if (error.code === "NOT_CONFIGURED") {
+        redirect("/admin/login?issue=config");
+      }
+      redirect("/admin/login?issue=session");
     }
     throw error;
   }
