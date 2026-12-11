@@ -78,3 +78,9 @@ next-env.d.ts
 playwright-report/
 test-results/
 **/.DS_Store
+
+# Local agent tooling and task notes
+/.agents/
+/skills-lock.json
+/todo.md
+/supabase/.temp/
