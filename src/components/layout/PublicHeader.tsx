@@ -23,6 +23,22 @@ function buildHref(basePath: string | undefined, path: string): string {
   return `${normalizedBase}${path}`;
 }
 
+const mobileNavigationLinks = [
+  ["Home", "/"],
+  ["Call for Papers", "/call-for-papers"],
+  ["Keynote Speakers", "/speakers"],
+  ["Gallery", "/gallery"],
+  ["Paper Submission", "/paper-submission"],
+  ["Technical Programs", "/technical-programs"],
+  ["Registration", "/registration"],
+  ["Scientific Committee", "/committees/scientific"],
+  ["Advisory Committee", "/committees/advisory"],
+  ["Technical Program Committee", "/committees/technical"],
+  ["AAIA Committee", "/committees/aaia"],
+  ["Technical Sponsors", "/sponsors"],
+  ["Contact", "/contact"],
+] as const;
+
 export function PublicHeader({
   editionYear,
   editionLabel,
@@ -48,6 +64,7 @@ export function PublicHeader({
         !headerRef.current.contains(event.target as Node)
       ) {
         setOpenDropdown(null);
+        setMobileMenuOpen(false);
       }
     }
 
@@ -80,7 +97,7 @@ export function PublicHeader({
   return (
     <header
       ref={headerRef}
-      className="top-0 left-0 right-0 z-50 bg-black/30 backdrop-blur-lg shadow-md relative"
+      className="relative z-50 bg-black/20  backdrop-blur-lg"
     >
       {isArchived && (
         <div className="bg-amber-900/95 text-amber-100 text-xs sm:text-sm py-1.5 px-4 text-center border-b border-amber-700/60">
@@ -107,264 +124,209 @@ export function PublicHeader({
       </div>
 
       {/* Navigation Bar */}
-      <div className="max-w-7xl mx-auto flex justify-between items-center px-4 sm:px-6 py-3">
-        {/* Logo */}
-        <Link
-          href={href("/")}
-          onClick={closeAllMenus}
-          className="flex items-center space-x-2"
-        >
-          <span className="text-lg sm:text-xl font-bold text-white">
-            {editionLabel || `MetaSphere ${editionYear}`}
-          </span>
-        </Link>
+      <div className="border-y border-white/10 bg-slate-950/95 shadow-lg backdrop-blur-md">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-2 sm:px-6">
+          {/* Logo */}
+          <Link
+            href={href("/")}
+            onClick={closeAllMenus}
+            className="flex shrink-0 items-center"
+          >
+            <span className="whitespace-nowrap text-base font-bold tracking-tight text-white sm:text-lg">
+              {editionLabel || `MetaSphere ${editionYear}`}
+            </span>
+          </Link>
 
-        {/* Desktop Nav */}
-        <div className="hidden md:flex items-center">
-          <nav className="flex items-center space-x-5 text-sm font-medium">
-            <Link
-              href={href("/")}
-              onClick={closeAllMenus}
-              className="text-white hover:text-orange-400 transition"
+          {/* Desktop Nav */}
+          <div className="hidden min-w-0 flex-1 items-center justify-end gap-3 xl:flex">
+            <nav
+              aria-label="Primary navigation"
+              className="flex items-center gap-3 text-xs font-semibold 2xl:gap-4 2xl:text-sm"
             >
-              Home
-            </Link>
-
-            {/* Authors Dropdown */}
-            <div className="relative">
-              <button
-                type="button"
-                onClick={() => toggleDropdown("authors")}
-                aria-expanded={openDropdown === "authors"}
-                className="text-white hover:text-orange-400 flex items-center cursor-pointer"
+              <Link
+                href={href("/")}
+                onClick={closeAllMenus}
+                className="whitespace-nowrap text-white transition-colors hover:text-orange-300"
               >
-                Authors
-                <ChevronDown className="w-3.5 h-3.5 ml-1" />
-              </button>
-              {openDropdown === "authors" && (
-                <div className="absolute mt-2 w-48 bg-white rounded-md shadow-lg py-1 z-50">
-                  <Link
-                    href={href("/call-for-papers")}
-                    onClick={closeAllMenus}
-                    className="block px-4 py-2 text-gray-700 hover:bg-orange-100"
-                  >
-                    Call For Papers
-                  </Link>
-                  <Link
-                    href={href("/paper-submission")}
-                    onClick={closeAllMenus}
-                    className="block px-4 py-2 text-gray-700 hover:bg-orange-100"
-                  >
-                    Paper Submission
-                  </Link>
-                </div>
-              )}
-            </div>
+                Home
+              </Link>
 
-            <Link
-              href={href("/technical-programs")}
-              onClick={closeAllMenus}
-              className="text-white hover:text-orange-400 transition"
-            >
-              Technical Programs
-            </Link>
+              {/* Authors Dropdown */}
+              <div className="relative shrink-0">
+                <button
+                  type="button"
+                  onClick={() => toggleDropdown("authors")}
+                  aria-expanded={openDropdown === "authors"}
+                  className="flex cursor-pointer items-center whitespace-nowrap text-white transition-colors hover:text-orange-300"
+                >
+                  Authors
+                  <ChevronDown className="w-3.5 h-3.5 ml-1" />
+                </button>
+                {openDropdown === "authors" && (
+                  <div className="absolute left-0 top-full z-50 mt-2 w-48 rounded-md border border-slate-200 bg-white py-1 shadow-xl">
+                    <Link
+                      href={href("/call-for-papers")}
+                      onClick={closeAllMenus}
+                      className="block px-4 py-2 text-gray-700 hover:bg-orange-100"
+                    >
+                      Call For Papers
+                    </Link>
+                    <Link
+                      href={href("/paper-submission")}
+                      onClick={closeAllMenus}
+                      className="block px-4 py-2 text-gray-700 hover:bg-orange-100"
+                    >
+                      Paper Submission
+                    </Link>
+                  </div>
+                )}
+              </div>
+
+              <Link
+                href={href("/technical-programs")}
+                onClick={closeAllMenus}
+                className="whitespace-nowrap text-white transition-colors hover:text-orange-300"
+              >
+                Technical Programs
+              </Link>
+              <Link
+                href={href("/registration")}
+                onClick={closeAllMenus}
+                className="whitespace-nowrap text-white transition-colors hover:text-orange-300"
+              >
+                Registration
+              </Link>
+              <Link
+                href={href("/speakers")}
+                onClick={closeAllMenus}
+                className="whitespace-nowrap text-white transition-colors hover:text-orange-300"
+              >
+                Keynote Speakers
+              </Link>
+              <Link
+                href={href("/gallery")}
+                onClick={closeAllMenus}
+                className="whitespace-nowrap text-white transition-colors hover:text-orange-300"
+              >
+                Gallery
+              </Link>
+
+              {/* Committee Dropdown */}
+              <div className="relative shrink-0">
+                <button
+                  type="button"
+                  onClick={() => toggleDropdown("committee")}
+                  aria-expanded={openDropdown === "committee"}
+                  className="flex cursor-pointer items-center whitespace-nowrap text-white transition-colors hover:text-orange-300"
+                >
+                  Committee
+                  <ChevronDown className="w-3.5 h-3.5 ml-1" />
+                </button>
+                {openDropdown === "committee" && (
+                  <div className="absolute left-0 top-full z-50 mt-2 w-56 rounded-md border border-slate-200 bg-white py-1 shadow-xl">
+                    <Link
+                      href={href("/committees/scientific")}
+                      onClick={closeAllMenus}
+                      className="block px-4 py-2 text-gray-700 hover:bg-orange-100"
+                    >
+                      Scientific Committee
+                    </Link>
+                    <Link
+                      href={href("/committees/advisory")}
+                      onClick={closeAllMenus}
+                      className="block px-4 py-2 text-gray-700 hover:bg-orange-100"
+                    >
+                      Advisory Committee
+                    </Link>
+                    <Link
+                      href={href("/committees/technical")}
+                      onClick={closeAllMenus}
+                      className="block px-4 py-2 text-gray-700 hover:bg-orange-100"
+                    >
+                      Technical Programs Committee
+                    </Link>
+                    <Link
+                      href={href("/committees/aaia")}
+                      onClick={closeAllMenus}
+                      className="block px-4 py-2 text-gray-700 hover:bg-orange-100"
+                    >
+                      AAIA Committee
+                    </Link>
+                  </div>
+                )}
+              </div>
+
+              <Link
+                href={href("/sponsors")}
+                onClick={closeAllMenus}
+                className="whitespace-nowrap text-white transition-colors hover:text-orange-300"
+              >
+                Technical Sponsors
+              </Link>
+              <Link
+                href={href("/contact")}
+                onClick={closeAllMenus}
+                className="whitespace-nowrap text-white transition-colors hover:text-orange-300"
+              >
+                Contact
+              </Link>
+            </nav>
+
+            {/* Register Button */}
             <Link
               href={href("/registration")}
               onClick={closeAllMenus}
-              className="text-white hover:text-orange-400 transition"
+              className="shrink-0 whitespace-nowrap rounded-lg bg-orange-500 px-3 py-2 text-xs font-bold text-white shadow-sm transition-colors hover:bg-orange-600 2xl:px-4 2xl:text-sm"
             >
-              Registration
+              Register Now
             </Link>
-            <Link
-              href={href("/speakers")}
-              onClick={closeAllMenus}
-              className="text-white hover:text-orange-400 transition"
-            >
-              Keynote Speakers
-            </Link>
+          </div>
 
-            {/* Committee Dropdown */}
-            <div className="relative">
-              <button
-                type="button"
-                onClick={() => toggleDropdown("committee")}
-                aria-expanded={openDropdown === "committee"}
-                className="text-white hover:text-orange-400 flex items-center cursor-pointer"
-              >
-                Committee
-                <ChevronDown className="w-3.5 h-3.5 ml-1" />
-              </button>
-              {openDropdown === "committee" && (
-                <div className="absolute mt-2 w-56 bg-white rounded-md shadow-lg py-1 z-50">
-                  <Link
-                    href={href("/committees/scientific")}
-                    onClick={closeAllMenus}
-                    className="block px-4 py-2 text-gray-700 hover:bg-orange-100"
-                  >
-                    Scientific Committee
-                  </Link>
-                  <Link
-                    href={href("/committees/advisory")}
-                    onClick={closeAllMenus}
-                    className="block px-4 py-2 text-gray-700 hover:bg-orange-100"
-                  >
-                    Advisory Committee
-                  </Link>
-                  <Link
-                    href={href("/committees/technical")}
-                    onClick={closeAllMenus}
-                    className="block px-4 py-2 text-gray-700 hover:bg-orange-100"
-                  >
-                    Technical Programs Committee
-                  </Link>
-                  <Link
-                    href={href("/committees/aaia")}
-                    onClick={closeAllMenus}
-                    className="block px-4 py-2 text-gray-700 hover:bg-orange-100"
-                  >
-                    AAIA Committee
-                  </Link>
-                </div>
-              )}
-            </div>
-
-            <Link
-              href={href("/sponsors")}
-              onClick={closeAllMenus}
-              className="text-white hover:text-orange-400 transition"
-            >
-              Technical Sponsors
-            </Link>
-            <Link
-              href={href("/contact")}
-              onClick={closeAllMenus}
-              className="text-white hover:text-orange-400 transition"
-            >
-              Contact
-            </Link>
-          </nav>
-
-          {/* Register Button */}
-          <Link
-            href={href("/registration")}
-            onClick={closeAllMenus}
-            className="ml-6 px-4 py-1.5 rounded-md text-sm font-semibold shadow-md transition bg-orange-500 text-white hover:bg-orange-600"
+          {/* Mobile Hamburger */}
+          <button
+            type="button"
+            onClick={() => setMobileMenuOpen((prev) => !prev)}
+            aria-label="Toggle navigation menu"
+            aria-controls="public-mobile-menu"
+            aria-expanded={mobileMenuOpen}
+            className="cursor-pointer rounded-lg p-2 text-white transition-colors hover:bg-white/10 xl:hidden"
           >
-            Register Now
-          </Link>
+            {mobileMenuOpen ? (
+              <X className="w-6 h-6" />
+            ) : (
+              <Menu className="w-6 h-6" />
+            )}
+          </button>
         </div>
-
-        {/* Mobile Hamburger */}
-        <button
-          type="button"
-          onClick={() => setMobileMenuOpen((prev) => !prev)}
-          aria-label="Toggle navigation menu"
-          aria-expanded={mobileMenuOpen}
-          className="md:hidden p-2 rounded-md text-white hover:bg-orange-400 cursor-pointer"
-        >
-          {mobileMenuOpen ? (
-            <X className="w-6 h-6" />
-          ) : (
-            <Menu className="w-6 h-6" />
-          )}
-        </button>
       </div>
 
       {/* Mobile Menu */}
       {mobileMenuOpen && (
-        <div className="md:hidden bg-black/70 text-white px-6 py-4 space-y-4">
-          <Link
-            href={href("/")}
-            onClick={closeAllMenus}
-            className="block hover:text-orange-400"
-          >
-            Home
-          </Link>
-          <Link
-            href={href("/call-for-papers")}
-            onClick={closeAllMenus}
-            className="block hover:text-orange-400"
-          >
-            Call for Papers
-          </Link>
-          <Link
-            href={href("/speakers")}
-            onClick={closeAllMenus}
-            className="block hover:text-orange-400"
-          >
-            Keynote Speakers
-          </Link>
-          <Link
-            href={href("/paper-submission")}
-            onClick={closeAllMenus}
-            className="block hover:text-orange-400"
-          >
-            Paper Submission
-          </Link>
-          <Link
-            href={href("/technical-programs")}
-            onClick={closeAllMenus}
-            className="block hover:text-orange-400"
-          >
-            Technical Programs
-          </Link>
-          <Link
-            href={href("/registration")}
-            onClick={closeAllMenus}
-            className="block hover:text-orange-400"
-          >
-            Registration
-          </Link>
-          <Link
-            href={href("/committees/scientific")}
-            onClick={closeAllMenus}
-            className="block hover:text-orange-400"
-          >
-            Scientific Committee
-          </Link>
-          <Link
-            href={href("/committees/advisory")}
-            onClick={closeAllMenus}
-            className="block hover:text-orange-400"
-          >
-            Advisory Committee
-          </Link>
-          <Link
-            href={href("/committees/technical")}
-            onClick={closeAllMenus}
-            className="block hover:text-orange-400"
-          >
-            Technical Program Committee
-          </Link>
-          <Link
-            href={href("/committees/aaia")}
-            onClick={closeAllMenus}
-            className="block hover:text-orange-400"
-          >
-            AAIA Committee
-          </Link>
-          <Link
-            href={href("/sponsors")}
-            onClick={closeAllMenus}
-            className="block hover:text-orange-400"
-          >
-            Technical Sponsors
-          </Link>
-          <Link
-            href={href("/contact")}
-            onClick={closeAllMenus}
-            className="block hover:text-orange-400"
-          >
-            Contact
-          </Link>
-          <Link
-            href={href("/registration")}
-            onClick={closeAllMenus}
-            className="block bg-orange-500 text-center rounded-md py-2 text-sm font-semibold hover:bg-orange-600"
-          >
-            Register Now
-          </Link>
-        </div>
+        <nav
+          id="public-mobile-menu"
+          aria-label="Mobile navigation"
+          className="max-h-[70dvh] overflow-y-auto border-t border-white/10 bg-slate-950/95 px-4 py-3 text-white shadow-xl backdrop-blur-lg xl:hidden"
+        >
+          <div className="mx-auto grid max-w-7xl grid-cols-1 gap-1 sm:grid-cols-2">
+            {mobileNavigationLinks.map(([label, path]) => (
+              <Link
+                key={path}
+                href={href(path)}
+                onClick={closeAllMenus}
+                className="block rounded-md px-3 py-2.5 text-sm font-medium transition-colors hover:bg-white/10 hover:text-orange-300"
+              >
+                {label}
+              </Link>
+            ))}
+            <Link
+              href={href("/registration")}
+              onClick={closeAllMenus}
+              className="block rounded-lg bg-orange-500 px-3 py-2.5 text-center text-sm font-bold transition-colors hover:bg-orange-600 sm:col-span-2"
+            >
+              Register Now
+            </Link>
+          </div>
+        </nav>
       )}
     </header>
   );
